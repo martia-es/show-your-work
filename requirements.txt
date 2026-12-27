@@ -1,0 +1,4 @@
+langchain-anthropic>=1.0,<2
+mcp>=1.9,<2
+opentelemetry-sdk>=1.30,<2
+opentelemetry-instrumentation-langchain>=0.40
