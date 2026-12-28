@@ -1,6 +1,11 @@
 """Shared memory (Meko): the rules and what is remembered about the customer. Never balances."""
 import json
+import os
 import re
+from contextlib import asynccontextmanager
+
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
 
 from telemetry import as_text, step
 
@@ -29,6 +34,11 @@ class Meko:
     async def add(self, text: str) -> None:
         await self._call("memory_add", agent_id=AGENT_ID, conversation_id=self.conversation_id, text=text)
 
+    async def update(self, memory_id: str, text: str) -> None:
+        """Overwrite one memory: every agent gets the new text the next time it searches."""
+        await self._call("memory_update", agent_id=AGENT_ID, conversation_id=self.conversation_id,
+                         memory_id=memory_id, text=text)
+
     async def search(self, query: str) -> list[str]:
         data = await self._call("memory_search", agent_id=AGENT_ID, conversation_id=self.conversation_id,
                                 query=query, limit=5)
@@ -49,3 +59,15 @@ class Meko:
         """Meko reads the turn and keeps what is worth remembering about the customer."""
         await self._call("conversation_add_message", agent_id=AGENT_ID, conversation_id=self.conversation_id,
                          input=question, output=answer)
+
+
+@asynccontextmanager
+async def connect():
+    """A new conversation on the Meko notebook named in the environment."""
+    headers = {"Authorization": f"Bearer {os.environ['MEKO_API_KEY']}"}
+    async with streamablehttp_client("https://mcp.mekodata.ai/mcp", headers=headers) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            memory = Meko(session, os.environ["MEKO_DATAPACK_ID"])
+            await memory.start()
+            yield memory

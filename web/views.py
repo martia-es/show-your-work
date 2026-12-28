@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 from .traces import seconds, when
 
 STATES = {"ok": ("OK", "ok"), "error": ("Error", "err")}
-ICONS = {"chart": "M4 4v16h16M8 15l4-5 3 3 5-6", "home": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "chat": "M4 5h16v11H9l-5 4z",
+ICONS = {"send": "M22 2L11 13M22 2l-7 20-4-9-9-4z", "chart": "M4 4v16h16M8 15l4-5 3 3 5-6", "home": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "chat": "M4 5h16v11H9l-5 4z",
          "mem": "M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0",
          "audit": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
          "search": "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5", "bot": "M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01",
@@ -64,11 +64,8 @@ a.wf:hover{background:rgba(10,35,33,.04);text-decoration:none}.wf.on{background:
 .wf .name{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wf .lane{position:relative;height:14px;background:var(--soft2);border-radius:4px;overflow:hidden}.wf .lane i{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px}
 .wf .time{text-align:right;color:var(--muted)}.wf.head{height:22px}.wf .ticks{display:flex;justify-content:space-between;background:none;color:var(--muted);font-size:11px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}.delta{font-size:32px;font-weight:800;margin:2px 0 6px}
-.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;height:26px}.hbar b{text-align:right}
-.hbar .track{display:flex;gap:2px;height:16px}.hbar .track i{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
 .keys{display:flex;gap:16px;margin:4px 0 10px}.keys small{display:flex;align-items:center;gap:6px}.keys i{width:10px;height:10px;border-radius:3px}
-.group{padding:8px 0;border-top:1px solid var(--line2)}.group .hbar{height:20px}.group .hbar .track{height:12px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line2);margin-top:10px;padding-top:10px}.legend small{display:flex;align-items:center;gap:6px}
 .legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
 details.io{border-bottom:1px solid var(--line);padding:12px 0}details.io summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;list-style:none}
@@ -76,10 +73,8 @@ details.io summary:before{content:"›";color:var(--muted);font-size:18px;width:
 .message{margin-top:10px}.role{font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
 .message pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:500 13px/1.6 "Jakarta",system-ui;background:var(--soft2);border:1px solid var(--line2);border-radius:6px;padding:10px 12px}
 .doc{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-top:8px}.doc .top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
-.score{display:inline-block;width:60px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}.score i{display:block;height:100%;background:var(--accent)}
 .kv{display:grid;grid-template-columns:230px minmax(0,1fr);font:12px var(--mono);margin-top:10px}.kv span{padding:6px 0;border-bottom:1px solid var(--line2);overflow-wrap:anywhere}.kv span:nth-child(odd){color:var(--muted)}
 textarea{width:100%;font:13px/1.6 var(--mono);padding:12px;border:1px solid var(--line);background:var(--soft2);border-radius:6px;margin:6px 0 10px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 :root{--bg:#f2faf9;--ink:#0a2321;--muted:#4d6a67;--line:#d6e9e7;--line2:#e5f1ef;--soft:#ebf5f4;--soft2:#f6fbfa;--accent:#00857f;--tint:#e6f8f7;--atext:#00605c}
 .card,.kpis,.tablewrap,.box2{border:0;border-radius:14px;box-shadow:0 2px 14px rgba(10,35,33,.06)}
 aside{border:0;padding:8px 16px 16px}.topbar{background:transparent;border:0;padding:0 24px;height:64px}.content{padding:4px 24px 24px;gap:16px}
@@ -94,6 +89,20 @@ small.good{color:#2e7d4f;font-weight:700}small.bad{color:#c0392b;font-weight:700
 .clip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scroll{max-height:390px;overflow-y:auto}
 .meter{flex:1;height:5px;border-radius:3px;background:var(--line2)}.meter i{display:block;height:100%;border-radius:3px}
 .keys{margin:0}.keys.center{justify-content:center}.keys i{border-radius:50%}.soft{background:var(--accent);color:#fff;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:700}
+.chat{display:flex;flex-direction:column;height:calc(100vh - 92px);min-height:420px;max-width:860px;width:100%;margin:0 auto;background:var(--card);border-radius:16px;box-shadow:0 2px 14px rgba(10,35,33,.08);overflow:hidden}
+.chathead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line2)}.chathead>div{flex:1;line-height:1.3}.chathead small{display:block}
+.msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;background:var(--soft2)}.talk{display:flex;flex-direction:column;gap:14px;padding:18px 16px;margin-bottom:auto}
+.msg{display:flex;gap:8px;align-items:flex-start}.msg.me{justify-content:flex-end}.col{display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:78%}
+.face{width:32px;height:32px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}.face.you{background:#ff6b4a}
+.bubble{padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.me{max-width:78%;background:var(--accent);color:#fff;border-top-right-radius:4px}.bubble.them{background:var(--card);border:1px solid var(--line);border-top-left-radius:4px}
+.bubble hr{border:0;border-top:1px solid var(--line2);margin:8px 0}.choice{display:flex;gap:8px;margin-top:10px}
+.why{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;font-size:12px;color:var(--faint)}.why summary{cursor:pointer}.why ul{margin:6px 0;padding-left:18px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.chip{border:1px solid var(--accent);background:var(--card);color:var(--atext);border-radius:999px;padding:6px 12px;font:600 12px "Jakarta",system-ui;cursor:pointer}.chip:hover{background:var(--tint)}
+.send{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line2)}.send input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:999px;padding:0 18px;font:inherit;background:var(--soft2)}
+.round{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer}.round:disabled{opacity:.4;cursor:default}
+.typing{display:flex;gap:4px;padding:15px 14px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--faint);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
 @media(max-width:1100px){.board,.board.lower{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:899px){body{display:block}aside{width:auto}.split{grid-template-columns:minmax(0,1fr)}}
 """
@@ -132,10 +141,10 @@ def page(title: str, active: str, body: str, action: str = "") -> str:
         return f'<a class="nav{" on" if label == active else ""}" href="{url}">{icon(name)}{label}</a>'
 
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            f'<title>{escape(title)} · Show Your Work</title><style>{CSS}</style></head><body><aside>'
+            f'<title>{escape(title)} · Show Your Work</title><style>{CSS}</style><script src="/app.js" defer></script></head><body><aside>'
             f'<div class="brand">{LOGO}Show Your Work</div>'
             '<div class="project"><span class="avatar">BA</span><span><small>PROJECT</small><br><b>Bank assistant</b></span></div>'
-            f'<div class="heading">Observe</div>{nav("Traces", "/", "chat")}{nav("Comparison", "/compare", "chart")}{nav("Shared memory", "/memory", "mem")}'
+            f'<div class="heading">Use</div>{nav("Chat", "/chat", "bot")}<div class="heading">Observe</div>{nav("Traces", "/", "chat")}{nav("Comparison", "/compare", "chart")}{nav("Shared memory", "/memory", "mem")}'
             '<div class="about"><small>All data is invented. Layout from <a href="https://github.com/martia-es/memtrace">MemTrace</a>. '
             'Traces with OpenTelemetry, shared memory by Meko.</small></div></aside>'
             f'<div class="main"><header class="topbar"><h1>{escape(title)}</h1>{action}</header><div class="content">{body}</div></div></body></html>')
@@ -152,12 +161,56 @@ def mode_pill(backend: str) -> str:
     return pill(MODES[backend], "ok" if backend == "meko" else "")
 
 
+SUGGESTIONS = ["¿Cuánto saldo tengo?", "¿Cuál es el máximo de un Bizum?", "Envía un Bizum de 20 euros al 600000001"]
+
+
+def chat_page(turns: list[dict], pending: tuple | None = None, error: str = "") -> str:
+    """`turns` of the current chat, oldest first."""
+    bot = f'<span class="face">{icon("bot", "#fff", 18)}</span>'
+
+    def mine(text: str) -> str:
+        return f'<div class="msg me"><div class="bubble me">{escape(text)}</div><span class="face you">AT</span></div>'
+
+    def theirs(inside: str, under: str = "") -> str:
+        return f'<div class="msg">{bot}<div class="col"><div class="bubble them">{inside}</div>{under}</div></div>'
+
+    def told(t: dict) -> str:
+        used = "".join(f"<li>{escape(m)}</li>" for m in t["memories"])
+        why = (f'<div class="why"><span>{when(t["start"]).astimezone():%H:%M}</span>{pill(t["agent"].title() or "-")}'
+               f'{state_pill(t) if t["state"] == "error" else ""}<details><summary>{len(t["memories"])} memories used</summary>'
+               f'<ul>{used}</ul></details><a href="/trace?id={escape(t["id"])}">Why this answer →</a></div>')
+        return mine(t["question"]) + theirs(escape(t["answer"] or "No answer"), why)
+
+    body = "".join(map(told, turns))
+    if pending:
+        message, action, said = pending
+        ask = ((f"{escape(said)}<hr>" if said else "") + f'<b>Confirm: {escape(action)}?</b>'
+               '<form class="choice" method="post" action="/chat"><button class="btn" name="confirm" value="yes">Confirm</button>'
+               '<button class="btn secondary" name="confirm" value="no">Cancel</button></form>')
+        body += mine(message) + theirs(ask)
+    if not body:
+        chips = "".join(f'<button class="chip" name="message" value="{escape(text)}">{escape(text)}</button>' for text in SUGGESTIONS)
+        body = theirs("Hola Ana, soy el asistente de tu banco. ¿En qué te ayudo?", f'<form class="chips" method="post" action="/chat">{chips}</form>')
+    if error:
+        body += f'<div class="alert">{escape(error)}</div>'
+    new = "" if pending else '<form method="post" action="/chat"><button class="btn secondary" name="new" value="1">New chat</button></form>'
+    locked = " disabled" if pending else ""
+    hint = "Confirm or cancel first" if pending else "Write a message"
+    window = (f'<div class="chat"><div class="chathead">{bot}<div><b>Bank assistant</b><small>Reception · Operations · Advisor</small></div>{new}</div>'
+              # column-reverse keeps the newest message in view without any script
+              f'<div class="msgs"><div class="talk">{body}</div></div>'
+              f'<form class="send" method="post" action="/chat"><input name="message" aria-label="Message" placeholder="{hint}" '
+              f'required maxlength="500" autocomplete="off" autofocus{locked}><button class="round" aria-label="Send"{locked}>'
+              f'{icon("send", "#fff", 18)}</button></form></div>')
+    return page("Chat", "Chat", window)
+
+
 def overview(all_turns: list[dict], mode: str = "all") -> str:
     turns = [t for t in all_turns if mode in ("all", t["backend"])]
     tabs = "".join(f'<a class="{"on" if key == mode else ""}" href="/?mode={key}">{label} {sum(key in ("all", t["backend"]) for t in all_turns)}</a>'
                    for key, label in [("all", "All"), ("meko", "With Meko"), ("none", "Without Meko")])
     if not turns:
-        return page("Traces", "Traces", '<div class="card">No traces yet. Chat with the agents first: <code>python main.py</code>.</div>')
+        return page("Traces", "Traces", '<div class="card">No traces yet. Start in <a href="/chat">Chat</a>.</div>')
     rows = "".join(
         f'<tr{" class=flag" if t["state"] == "error" else ""}><td style="max-width:460px">'
         f'<a class="title" href="/trace?id={escape(t["id"])}">{escape(t["question"])}</a>'
@@ -279,11 +332,24 @@ def detail(turn: dict, span_id: str) -> str:
     return page("Trace", "Traces", body, f'<span>{back}<a href="/">← Traces</a></span>')
 
 
-def memory_page(held: list[str]) -> str:
-    rows = "".join(f'<tr><td>{escape(text)}</td><td>{pill("Bank rule", "ok") if text.startswith("Policy:") else pill("Learned about the customer", "warn")}</td></tr>'
-                   for text in held) or '<tr><td colspan="2">Nothing recorded yet. It is written when a chat ends (type exit).</td></tr>'
-    body = (f'<div class="tablewrap"><table><thead><tr><th>Memory in Meko</th><th>Kind</th></tr></thead><tbody>{rows}</tbody></table>'
-            '<div class="foot">As it was when the last chat ended</div></div>')
+def memory_page(held: list[dict], changes: list[dict] = (), editing: str = "", error: str = "") -> str:
+    def row(memory: dict) -> str:
+        rule = memory["text"].startswith("Policy:")
+        kind = pill("Bank rule", "ok") if rule else pill("Learned about the customer", "warn")
+        if rule and memory["id"] == editing:
+            return (f'<tr><td colspan="3"><form method="post" action="/memory"><input type="hidden" name="id" value="{escape(memory["id"])}">'
+                    f'<textarea name="text" rows="4" aria-label="Rule">{escape(memory["text"])}</textarea>'
+                    '<button class="btn">Save to Meko</button> <a class="btn secondary" href="/memory">Cancel</a></form></td></tr>')
+        button = f'<a class="btn secondary" href="/memory?{escape(urlencode({"edit": memory["id"]}))}">Edit</a>' if rule else ""
+        return f'<tr><td>{escape(memory["text"])}</td><td>{kind}</td><td>{button}</td></tr>'
+
+    rows = "".join(map(row, held)) or '<tr><td colspan="3">Nothing recorded yet. It is written when a chat ends (type exit).</td></tr>'
+    body = f'<div class="alert">{escape(error)}</div>' if error else ""
+    if changes:
+        done = "".join(f'<tr><td class="mono">{when(c["when"]):%d %b %H:%M}</td><td>{escape(c["before"])}</td><td>{escape(c["after"])}</td></tr>' for c in changes)
+        body += f'<div class="tablewrap"><table><thead><tr><th>Corrected</th><th>Before</th><th>After</th></tr></thead><tbody>{done}</tbody></table></div>'
+    body += (f'<div class="tablewrap"><table><thead><tr><th>Memory in Meko</th><th>Kind</th><th></th></tr></thead><tbody>{rows}</tbody></table>'
+             '<div class="foot">As it was when the last chat ended or the last rule was corrected</div></div>')
     return page("Shared memory", "Shared memory", body)
 
 

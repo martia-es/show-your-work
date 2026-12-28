@@ -30,7 +30,7 @@ You need Python 3.10 or newer, an [Anthropic API key](https://console.anthropic.
 
     python main.py --seed    # first time only: stores the 30 bank rules in Meko, then chats
     python main.py           # chat with the bank; type "exit" to finish
-    python -m web.server     # dashboard at http://127.0.0.1:8765
+    python -m web.server     # web at http://127.0.0.1:8765: chat, traces, comparison and shared memory
 
 Try: "¿Cuánto saldo tengo?", "Envía un Bizum de 20 euros al 600000001", "Quiero un préstamo de 8000 euros para un coche".
 
@@ -39,6 +39,12 @@ Try: "¿Cuánto saldo tengo?", "Envía un Bizum de 20 euros al 600000001", "Quie
 Every step is an OpenTelemetry span written to `data/spans.jsonl`: model calls (messages, answer, tokens, time), Meko
 calls, bank reads and actions, and the customer's confirmation. One customer message is one trace. Everything is kept,
 which is only acceptable because the data is invented.
+
+## Correct a rule
+
+On the **Shared memory** page, press **Edit** on a bank rule and save: it is overwritten in Meko and the before and after
+are recorded. Ask again and the agents answer with the new rule. The benchmark expects the original rules and `--seed`
+adds the original ones again, so put a rule back after trying it.
 
 ## Benchmark
 

@@ -55,6 +55,7 @@ def turns(spans: list[dict]) -> list[dict]:
             "id": root["trace"], "start": root["start_time"], "seconds": seconds(root), "spans": mine,
             "question": root["attributes"].get("input.value", ""), "answer": root["attributes"].get("output.value", ""),
             "agent": agent, "state": state, "memories": memories,
+            "conversation": root["attributes"].get("gen_ai.conversation.id", ""),
             "backend": root["attributes"].get("memory.backend", "meko"), "run": root["attributes"].get("benchmark.run"),
             "case": root["attributes"].get("benchmark.case"), "correct": root["attributes"].get("benchmark.correct"),
             "input_tokens": sum(s["attributes"].get("gen_ai.usage.input_tokens", 0) for s in mine),
@@ -67,15 +68,22 @@ def turns(spans: list[dict]) -> list[dict]:
     return sorted(out, key=lambda t: t["start"], reverse=True)
 
 
-def held_by_meko(spans: list[dict]) -> list[str]:
-    """The last full listing of the notebook that was recorded (it is written when a chat ends)."""
+def held_by_meko(spans: list[dict]) -> list[dict]:
+    """The last full listing of the notebook that was recorded (when a chat ends or a rule is corrected)."""
     for span in sorted(spans, key=lambda s: s["start_time"], reverse=True):
         if span["name"] == "meko memory_get_all":
             try:
-                return [m["data"] for m in json.loads(span["attributes"]["output.value"])["memories"]]
+                return [{"id": m["id"], "text": m["data"]} for m in json.loads(span["attributes"]["output.value"])["memories"]]
             except (json.JSONDecodeError, KeyError):
                 continue
     return []
+
+
+def corrections(spans: list[dict]) -> list[dict]:
+    """Every rule corrected from the dashboard, the newest first."""
+    done = [s for s in spans if s["name"] == "rule corrected" and s.get("status", {}).get("status_code") != "ERROR"]
+    return [{"when": s["start_time"], "before": s["attributes"]["input.value"], "after": s["attributes"]["output.value"]}
+            for s in sorted(done, key=lambda s: s["start_time"], reverse=True)]
 
 
 # Claude Haiku 5.5, USD per million tokens
