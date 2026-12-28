@@ -5,7 +5,7 @@ class Bank:
     def __init__(self):
         self.customer = "Ana Test"
         self.balance = 1250.00
-        self.salary_paid_in = False  # "nomina domiciliada"
+        self.salary_paid_in = True  # "nomina domiciliada"
         self.products = ["Online account"]
         self.movements = ["-650.00 Rent (Bizum to 600000001)", "-42.30 Supermarket", "+900.00 Transfer received"]
         self.loan_requests: list[dict] = []

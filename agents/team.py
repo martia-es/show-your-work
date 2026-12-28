@@ -1,9 +1,14 @@
 """One customer message: reception -> operations or advisor. Returns everything that happened (the trace)."""
 from langchain_core.messages import HumanMessage
 
+from memory import line
 from telemetry import as_text, step
 
 from . import advisor, operations, reception
+
+
+def context_of(bank_data: str, memories: list[str]) -> str:
+    return f"Bank data:\n{bank_data}\n\nMemories:\n" + "\n".join(f"- {m}" for m in memories)
 
 
 async def handle(message: str, bank, memory, history: list) -> dict:
@@ -14,8 +19,10 @@ async def handle(message: str, bank, memory, history: list) -> dict:
     with step("bank read") as span:
         bank_data = bank.summary()
         span.set_attribute("output.value", bank_data)
-    memories = await memory.search(message)
-    context = f"Bank data:\n{bank_data}\n\nMemories:\n" + "\n".join(f"- {m}" for m in memories)
+    used = await memory.search(message, documents=who == "advisor")
+    with step("memory used", **{"output.value": as_text(used)}):
+        memories = [line(m) for m in used]
+    context = context_of(bank_data, memories)
     with step(f"agent {who}") as span:
         answer, action = await agent.run(context, [*history[-6:], HumanMessage(message)])
         if action:

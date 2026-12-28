@@ -6,17 +6,13 @@
 Meko is only read here: nothing the benchmark asks is saved to memory.
 """
 import asyncio
-import os
 import re
 import sys
-
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
 
 from agents.team import handle
 from bank import Bank
 from main import load_env
-from memory import Meko
+from memory import connect
 from rules import RULES
 from telemetry import as_text, start, step
 from web.traces import read, turns
@@ -37,9 +33,9 @@ CASES = [
 class NoMemory:
     """Without Meko: every rule is pasted into every message."""
 
-    async def search(self, query: str) -> list[str]:
+    async def search(self, query: str, documents: bool = False) -> list[dict]:
         with step("rules pasted", **{"output.value": as_text(RULES)}):
-            return list(RULES)
+            return [{"id": "", "text": rule, "source": "rules"} for rule in RULES]
 
 
 def correct(expected: str, answer: str, action: dict | None) -> bool:
@@ -63,29 +59,24 @@ async def ask(number: int, run: int, backend: str, memory) -> bool:
 async def main(runs: int) -> None:
     load_env()
     start()
-    done = {(t["run"], t["backend"], t["case"]) for t in turns(read()) if t["run"] is not None and t["state"] == "ok"}
-    headers = {"Authorization": f"Bearer {os.environ['MEKO_API_KEY']}"}
-    async with streamablehttp_client("https://mcp.mekodata.ai/mcp", headers=headers) as (reader, writer, _):
-        async with ClientSession(reader, writer) as session:
-            await session.initialize()
-            meko = Meko(session, os.environ["MEKO_DATAPACK_ID"])
-            await meko.start()
-            failures = 0
-            for run in range(runs):
-                for number in range(len(CASES)):
-                    for backend, memory in (("none", NoMemory()), ("meko", meko)):  # alternated: fair on latency
-                        if (run, backend, number) in done:
-                            continue
-                        try:
-                            ok = await ask(number, run, backend, memory)
-                            failures = 0
-                            print(f"run {run + 1} {backend:4} q{number + 1} {'ok' if ok else 'WRONG'}", flush=True)
-                        except Exception as error:
-                            failures += 1
-                            print(f"run {run + 1} {backend:4} q{number + 1} FAILED {type(error).__name__}: {str(error)[:150]}", flush=True)
-                            if failures >= 3:
-                                raise SystemExit("Three failures in a row: stopping.")
-            await meko.everything()  # leaves the latest listing in the traces for the Shared memory page
+    done = {(t["run"], t["backend"], t["case"]) for t in turns(read()) if t["run"] is not None and t["state"] == "ok" and t["correct"] is not None}
+    async with connect() as meko:
+        failures = 0
+        for run in range(runs):
+            for number in range(len(CASES)):
+                for backend, memory in (("none", NoMemory()), ("meko", meko)):  # alternated: fair on latency
+                    if (run, backend, number) in done:
+                        continue
+                    try:
+                        ok = await ask(number, run, backend, memory)
+                        failures = 0
+                        print(f"run {run + 1} {backend:4} q{number + 1} {'ok' if ok else 'WRONG'}", flush=True)
+                    except Exception as error:
+                        failures += 1
+                        print(f"run {run + 1} {backend:4} q{number + 1} FAILED {type(error).__name__}: {str(error)[:150]}", flush=True)
+                        if failures >= 3:
+                            raise SystemExit("Three failures in a row: stopping.")
+        await meko.snapshot()  # leaves the latest listing in the traces for the Shared memory page
 
 
 if __name__ == "__main__":

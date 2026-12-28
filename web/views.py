@@ -4,8 +4,10 @@ import statistics
 from html import escape
 from urllib.parse import urlencode
 
-from .traces import seconds, when
+from .quality import problems
+from .traces import cost_of, seconds, when
 
+MARKS = {"ok": ("Pass", "ok"), "warn": ("Review", "warn"), "fail": ("Fail", "err")}
 STATES = {"ok": ("OK", "ok"), "error": ("Error", "err")}
 ICONS = {"send": "M22 2L11 13M22 2l-7 20-4-9-9-4z", "chart": "M4 4v16h16M8 15l4-5 3 3 5-6", "home": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "chat": "M4 5h16v11H9l-5 4z",
          "mem": "M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0",
@@ -103,6 +105,10 @@ small.good{color:#2e7d4f;font-weight:700}small.bad{color:#c0392b;font-weight:700
 .round{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer}.round:disabled{opacity:.4;cursor:default}
 .typing{display:flex;gap:4px;padding:15px 14px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--faint);animation:blink 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.checkhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.grow{flex:1}
+.check{display:grid;grid-template-columns:70px 130px minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid var(--line2);align-items:center}.check .pill{justify-content:center}.check span:last-child{overflow-wrap:anywhere}
+.rate{display:inline-flex;gap:4px}.thumb{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0 6px;cursor:pointer;opacity:.6}.thumb.on{opacity:1;border-color:var(--accent);background:var(--tint)}
+.inline{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center}.inline input,label input{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font:inherit}
 @media(max-width:1100px){.board,.board.lower{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:899px){body{display:block}aside{width:auto}.split{grid-template-columns:minmax(0,1fr)}}
 """
@@ -144,7 +150,7 @@ def page(title: str, active: str, body: str, action: str = "") -> str:
             f'<title>{escape(title)} · Show Your Work</title><style>{CSS}</style><script src="/app.js" defer></script></head><body><aside>'
             f'<div class="brand">{LOGO}Show Your Work</div>'
             '<div class="project"><span class="avatar">BA</span><span><small>PROJECT</small><br><b>Bank assistant</b></span></div>'
-            f'<div class="heading">Use</div>{nav("Chat", "/chat", "bot")}<div class="heading">Observe</div>{nav("Traces", "/", "chat")}{nav("Comparison", "/compare", "chart")}{nav("Shared memory", "/memory", "mem")}'
+            f'<div class="heading">Use</div>{nav("Chat", "/chat", "bot")}<div class="heading">Observe</div>{nav("Traces", "/", "chat")}{nav("Comparison", "/compare", "chart")}{nav("Shared memory", "/memory", "mem")}{nav("Loan requests", "/loans", "audit")}'
             '<div class="about"><small>All data is invented. Layout from <a href="https://github.com/martia-es/memtrace">MemTrace</a>. '
             'Traces with OpenTelemetry, shared memory by Meko.</small></div></aside>'
             f'<div class="main"><header class="topbar"><h1>{escape(title)}</h1>{action}</header><div class="content">{body}</div></div></body></html>')
@@ -164,6 +170,28 @@ def mode_pill(backend: str) -> str:
 SUGGESTIONS = ["¿Cuánto saldo tengo?", "¿Cuál es el máximo de un Bizum?", "Envía un Bizum de 20 euros al 600000001"]
 
 
+def quality_pill(turn: dict) -> str:
+    n = problems(turn.get("checks", []))
+    if not n:
+        return pill("OK", "ok")
+    worst = "err" if any(state == "fail" for _, state, _ in turn["checks"]) else "warn"
+    return pill(f"{n} to review", worst)
+
+
+def rate(turn: dict, back: str) -> str:
+    buttons = "".join(f'<button class="thumb{" on" if turn.get("rating") == value else ""}" name="rating" value="{value}" '
+                      f'aria-label="{value} answer">{face}</button>' for value, face in (("good", "👍"), ("bad", "👎")))
+    return (f'<form class="rate" method="post" action="/rate"><input type="hidden" name="trace" value="{escape(turn["id"])}">'
+            f'<input type="hidden" name="from" value="{back}">{buttons}</form>')
+
+
+def checklist(turn: dict) -> str:
+    rows = "".join(f'<div class="check">{pill(MARKS[state][0], MARKS[state][1])}<b>{escape(name)}</b><span>{escape(detail)}</span></div>'
+                   for name, state, detail in turn.get("checks", []))
+    return (f'<div class="card"><div class="checkhead"><h2>Quality checks</h2>{quality_pill(turn)}'
+            f'<span class="grow"></span><small>Was this answer good?</small>{rate(turn, "trace")}</div>{rows}</div>')
+
+
 def chat_page(turns: list[dict], pending: tuple | None = None, error: str = "") -> str:
     """`turns` of the current chat, oldest first."""
     bot = f'<span class="face">{icon("bot", "#fff", 18)}</span>'
@@ -178,7 +206,8 @@ def chat_page(turns: list[dict], pending: tuple | None = None, error: str = "") 
         used = "".join(f"<li>{escape(m)}</li>" for m in t["memories"])
         why = (f'<div class="why"><span>{when(t["start"]).astimezone():%H:%M}</span>{pill(t["agent"].title() or "-")}'
                f'{state_pill(t) if t["state"] == "error" else ""}<details><summary>{len(t["memories"])} memories used</summary>'
-               f'<ul>{used}</ul></details><a href="/trace?id={escape(t["id"])}">Why this answer →</a></div>')
+               f'<ul>{used}</ul></details><a href="/trace?id={escape(t["id"])}">Why this answer →</a>'
+               f'<a href="/trace?id={escape(t["id"])}">{quality_pill(t)}</a>{rate(t, "chat")}</div>')
         return mine(t["question"]) + theirs(escape(t["answer"] or "No answer"), why)
 
     body = "".join(map(told, turns))
@@ -215,13 +244,13 @@ def overview(all_turns: list[dict], mode: str = "all") -> str:
         f'<tr{" class=flag" if t["state"] == "error" else ""}><td style="max-width:460px">'
         f'<a class="title" href="/trace?id={escape(t["id"])}">{escape(t["question"])}</a>'
         f'<small>{escape(t["answer"][:90]) or "No answer"}</small></td><td>{mode_pill(t["backend"])}</td><td>{escape(t["agent"].title() or "-")}</td>'
-        f'<td>{state_pill(t)}</td><td class="num">{len(t["memories"])}</td><td class="num">{t["tokens"]:,}</td>'
+        f'<td>{state_pill(t)}</td><td>{quality_pill(t)}</td><td class="num">{len(t["memories"])}</td><td class="num">{t["tokens"]:,}</td>'
         f'<td class="num">{t["seconds"]:.2f} s</td><td class="num">{when(t["start"]).astimezone():%d %b %H:%M}</td></tr>' for t in turns)
     body = (kpis([("Traces", str(len(turns))), ("Errors", str(sum(t["state"] == "error" for t in turns))),
                   ("Median duration", f'{statistics.median(t["seconds"] for t in turns):.2f} s'),
                   ("Tokens", f'{sum(t["tokens"] for t in turns):,}')])
             + f'<div class="toolbar"><span class="seg">{tabs}</span></div>'
-            + '<div class="tablewrap"><table><thead><tr><th>Customer message</th><th>Memory</th><th>Agent</th><th>Status</th><th class="num">Memories</th>'
+            + '<div class="tablewrap"><table><thead><tr><th>Customer message</th><th>Memory</th><th>Agent</th><th>Status</th><th>Quality</th><th class="num">Memories</th>'
               f'<th class="num">Tokens</th><th class="num">Duration</th><th class="num">When</th></tr></thead><tbody>{rows}</tbody></table>'
               f'<div class="foot">{len(turns)} trace(s), newest first</div></div>')
     return page("Traces", "Traces", body)
@@ -320,37 +349,16 @@ def inspector(span: dict) -> str:
             f'<div style="padding-top:12px"><span class="seg"><a class="on">Attributes {len(shown)}</a></span><div class="kv">{pairs}</div></div></div>')
 
 
-def detail(turn: dict, span_id: str) -> str:
+def detail(turn: dict, span_id: str, extra: str = "") -> str:
     span = next((s for s in turn["spans"] if s["id"] == span_id), None)
     boxes = "".join(f'<div class="box"><small>{name}</small><b>{value}</b></div>' for name, value in
                     [("Duration", f'{turn["seconds"]:.2f} s'), ("Tokens", f'{turn["tokens"]:,}'),
-                     ("Spans", len(turn["spans"])), ("Memories", len(turn["memories"]))])
+                     ("Spans", len(turn["spans"])), ("Memories", len(turn["memories"])), ("Cost", f'${cost_of(turn):.6f}')])
     body = (f'<div class="card header"><div style="min-width:0;flex:1"><h2>{escape(turn["question"])}</h2>{state_pill(turn)} '
             f'{mode_pill(turn["backend"])} <span class="mono">{escape(turn["id"][2:14])}</span></div><div class="boxes">{boxes}</div></div>'
-            f'<div class="split">{waterfall(turn, span_id)}{inspector(span) if span else why(turn)}</div>')
+            f'{checklist(turn)}{"" if span else extra}<div class="split">{waterfall(turn, span_id)}{inspector(span) if span else why(turn)}</div>')
     back = f'<a href="/trace?id={escape(turn["id"])}">Why this answer</a> &nbsp; ' if span else ""
     return page("Trace", "Traces", body, f'<span>{back}<a href="/">← Traces</a></span>')
-
-
-def memory_page(held: list[dict], changes: list[dict] = (), editing: str = "", error: str = "") -> str:
-    def row(memory: dict) -> str:
-        rule = memory["text"].startswith("Policy:")
-        kind = pill("Bank rule", "ok") if rule else pill("Learned about the customer", "warn")
-        if rule and memory["id"] == editing:
-            return (f'<tr><td colspan="3"><form method="post" action="/memory"><input type="hidden" name="id" value="{escape(memory["id"])}">'
-                    f'<textarea name="text" rows="4" aria-label="Rule">{escape(memory["text"])}</textarea>'
-                    '<button class="btn">Save to Meko</button> <a class="btn secondary" href="/memory">Cancel</a></form></td></tr>')
-        button = f'<a class="btn secondary" href="/memory?{escape(urlencode({"edit": memory["id"]}))}">Edit</a>' if rule else ""
-        return f'<tr><td>{escape(memory["text"])}</td><td>{kind}</td><td>{button}</td></tr>'
-
-    rows = "".join(map(row, held)) or '<tr><td colspan="3">Nothing recorded yet. It is written when a chat ends (type exit).</td></tr>'
-    body = f'<div class="alert">{escape(error)}</div>' if error else ""
-    if changes:
-        done = "".join(f'<tr><td class="mono">{when(c["when"]):%d %b %H:%M}</td><td>{escape(c["before"])}</td><td>{escape(c["after"])}</td></tr>' for c in changes)
-        body += f'<div class="tablewrap"><table><thead><tr><th>Corrected</th><th>Before</th><th>After</th></tr></thead><tbody>{done}</tbody></table></div>'
-    body += (f'<div class="tablewrap"><table><thead><tr><th>Memory in Meko</th><th>Kind</th><th></th></tr></thead><tbody>{rows}</tbody></table>'
-             '<div class="foot">As it was when the last chat ended or the last rule was corrected</div></div>')
-    return page("Shared memory", "Shared memory", body)
 
 
 ACCENT, BRAND, CORAL, SOFT, INKC = "#00857f", "#00b3ad", "#ff6b4a", "#c8f0ee", "#0a2321"

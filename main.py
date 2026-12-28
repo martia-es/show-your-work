@@ -45,9 +45,10 @@ async def chat(memory: Meko) -> None:
 async def show_learned(memory: Meko) -> None:
     """Meko extracts memories on its own, some seconds after each turn: the latest ones may not be there yet."""
     with step("memory learned", **{"gen_ai.conversation.id": memory.conversation_id}) as span:
-        learned = [m for m in await memory.everything() if not m.startswith("Policy:")]
+        learned = [m["data"] for m in await memory.everything(memory.customers_id)]
         span.set_attribute("output.value", as_text(learned))
-    print("\nWhat Meko remembers besides the rules:")
+    await memory.snapshot()
+    print("\nWhat Meko remembers about the customer:")
     for text in learned or ["(nothing yet)"]:
         print(f"  - {text}")
 
@@ -78,7 +79,7 @@ async def turn(message: str, bank: Bank, memory: Meko, history: list, confirm=as
 async def main() -> None:
     load_env()
     start()
-    missing = [k for k in ("ANTHROPIC_API_KEY", "MEKO_API_KEY", "MEKO_DATAPACK_ID") if not os.environ.get(k)]
+    missing = [k for k in ("ANTHROPIC_API_KEY", "MEKO_API_KEY", "MEKO_DATAPACK_ID", "MEKO_CUSTOMER_DATAPACK_ID") if not os.environ.get(k)]
     if missing:
         raise SystemExit(f"Missing in .env: {', '.join(missing)}")
     async with connect() as memory:
